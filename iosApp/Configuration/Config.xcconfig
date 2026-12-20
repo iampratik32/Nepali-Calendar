@@ -1,0 +1,6 @@
+// Your Apple Developer team id. Needed to run on a real iPhone; the simulator works without it.
+TEAM_ID=
+BUNDLE_ID=com.axiluxtech.patro
+APP_NAME=Patro
+MARKETING_VERSION=0.3.0
+CURRENT_PROJECT_VERSION=3

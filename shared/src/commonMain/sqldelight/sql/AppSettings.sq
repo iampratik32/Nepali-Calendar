@@ -1,0 +1,21 @@
+-- One row holding every app setting. The calendar id lists are newline-separated;
+-- NULL means the user has not chosen yet, which is different from choosing none.
+CREATE TABLE IF NOT EXISTS AppSettingsRow (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 0),
+    theme INTEGER NOT NULL,
+    ad_first INTEGER NOT NULL,
+    last_sync INTEGER NOT NULL,
+    last_sync_summary TEXT NOT NULL,
+    calendar_version INTEGER NOT NULL,
+    calendar_ids TEXT,
+    holiday_calendar_ids TEXT,
+    last_edit_calendar TEXT
+);
+
+findSettings:
+SELECT * FROM AppSettingsRow
+WHERE id = 0;
+
+insertOrReplaceSettings:
+INSERT OR REPLACE INTO AppSettingsRow (id, theme, ad_first, last_sync, last_sync_summary, calendar_version, calendar_ids, holiday_calendar_ids, last_edit_calendar)
+VALUES (0, ?, ?, ?, ?, ?, ?, ?, ?);

@@ -1,18 +1,20 @@
 # Patro
 
-A lightweight Nepali calendar for Nothing OS: Bikram Sambat (BS) + Gregorian (AD) dates,
-Nepal holidays, Google Calendar events and Nothing-style home-screen widgets.
-No ads, no tracking, no network except when you tap **Sync**.
+A lightweight Nepali calendar for Android and iOS: Bikram Sambat (BS) + Gregorian (AD) dates, Nepal
+holidays, your calendar events, and home-screen widgets. No ads, no tracking, no network except when
+you tap **Sync**.
 
-Personal app, sideloaded. Kotlin + Jetpack Compose, minSdk 31, targetSdk 36.
+Kotlin Multiplatform: the logic and view models are shared, with Jetpack Compose on Android and
+SwiftUI on iOS.
 
-| | |
-|---|---|
-| Release APK size | **2.2 MiB** (2,316,491 bytes; R8 + resource shrinking; [CI run #3](https://github.com/iampratik32/Nepali-Calendar/actions/runs/43282669525), 12 Nov 2026) |
-| Permissions | `INTERNET`, `READ_CALENDAR`, `WRITE_CALENDAR` |
-| Dependencies | AndroidX Activity/Compose (foundation, material3, ui), kotlinx-coroutines. Nothing else. |
+| | Android | iOS |
+|---|---|---|
+| Minimum version | 12 (API 31) | 17 |
+| App ID | `com.axiluxtech.patro` | `com.axiluxtech.patro` |
+| Events from | Calendar Provider (Google Calendar syncs it) | EventKit (every account added in iOS Settings) |
+| Widgets | Day 1×1, Date 2×2, Date 4×1, Date + next 4×2 | Day (Small and Lock Screen), Date, Date (horizontal), Date + next |
 
-## Getting the APK
+## Getting the Android APK
 
 Every push builds a release APK on GitHub Actions (`.github/workflows/build.yml`):
 **Actions → Build → latest run → Artifacts → `patro-release-apk`**. Unzip it and install on the
@@ -43,10 +45,14 @@ builds use `keystore.properties` in the repo root (`storeFile=…`, `storePasswo
 
 ### Building locally
 
-Android Studio (or `./gradlew assembleRelease` with the Android SDK installed). Unit tests:
-`./gradlew testDebugUnitTest`.
+- **Android:** open the repo in Android Studio and run `androidApp`, or `./gradlew :androidApp:assembleRelease`.
+- **iOS:** open `iosApp/iosApp.xcodeproj` in Xcode and run `iosApp`; it builds the shared Kotlin
+  framework itself. The simulator needs nothing else. For a real iPhone, put your Apple team id in
+  `iosApp/Configuration/Config.xcconfig` (`TEAM_ID=`). The app and its widgets share data through the app
+  group `group.com.axiluxtech.patro`.
+- **Tests:** `./gradlew :shared:testDebugUnitTest :shared:iosSimulatorArm64Test`.
 
-## One-time phone setup
+## One-time phone setup (Android)
 
 - Keep the **Google Calendar** app installed and enabled (it does the syncing and the reminders).
 - Google Calendar → Settings → General → **Share Google Calendar data with other apps**: on.
@@ -57,50 +63,45 @@ Android Studio (or `./gradlew assembleRelease` with the Android SDK installed). 
   holidays"; if not, tap **Holidays** next to it.
 - Add the widgets: long-press the home screen → Widgets → Patro.
 
-## What's in the app
+On iOS: tap **Allow calendar access**, and add your Google account under iOS Settings → Apps → Calendar
+to see its events.
 
-| Area | Where |
-|---|---|
-| BS ⇄ AD converter (BS 2000–2100), Devanagari formatting | `app/src/main/java/app/patro/bs/` |
-| Holiday files, local store, Sync, merging in Google's holiday calendar | `…/holidays/` |
-| Google Calendar via Calendar Provider (read Instances, create/edit/delete Events + one reminder) | `…/events/` |
-| Dot-matrix glyphs (5×7, ०–९ and 0–9, `/ : -`) and renderer | `…/dotmatrix/` |
-| Month view (home, with today's BS + AD header), day sheet, event editor, Settings | `…/ui/` |
-| Widgets: 4×1 horizontal, 2×2, 4×2 "Date + next" — transparent, plain system text with a shadow | `…/widget/` |
-| Data that Sync downloads | `data/` (see `data/README.md`) |
+## Project structure
 
-### Status against the plan
+```
+shared/      Kotlin shared by both apps
+  features/<name>/
+    di/              Koin module for the feature
+    domain/          entities, interfaces, useCase
+    repositories/    implementations of the interfaces
+    viewModel/       state + view model used by both UIs
+  data/              API client, Koin start-up, date helpers, DataUpdateBus
+  presentation/      strings, colours, feature flags, dot-matrix font
+androidApp/  Compose UI: screens, components, navigation, widgets
+iosApp/      SwiftUI app (iosApp), widget extension (PatroWidget), code used by both (Common)
+data/        What Sync downloads (see data/README.md)
+```
 
-| # | Phase | State |
-|---|---|---|
-| 0 | Project setup, R8, CI | Done. CI builds and tests on every push. **Not yet installed on the phone.** |
-| 1 | Converter + tests | Done; tests pass (see notes below on 2083-12-31 and the cross-check). |
-| 2 | Holiday data + Sync | Code done and tested. **2083 holiday list is a placeholder** — see Open items. |
-| 3 | Month (home) / Day sheet | Month view is now the start screen; needs checking on the device. |
-| 4 | Dot-matrix renderer + hero animation | Written; Devanagari glyphs need a look on the real screen. |
-| 5 | Calendar read + picker | Written; needs on-device check incl. recurring + all-day. |
-| 6 | Event editor | Written; edits/deletes apply to the whole series for repeating events. |
-| 7 | Widgets | Redone after first install in the style of Nothing's glance widget; rollover still to check. |
-| 8 | Polish | Light mode, empty states, licences screen exist; a week of daily use still to do. |
+Features: `calendar` (BS ⇄ AD, months), `day`, `events`, `holidays`, `settings`, `widget`.
 
-Nothing above phase 2 has run on a phone yet — this was built in a cloud sandbox that can compile
-via CI but can't run Android.
+### Dot-matrix font
+
+The app uses the system font. The dot-matrix digits are still in `presentation/dotmatrix/`; set
+`FeatureFlags.DOT_MATRIX_DIGITS` to `true` to bring them back on both platforms.
 
 ## Decisions that differ slightly from the plan
 
-- **Calendar table is compiled in** (`bs/BsData.kt`, 1.2 KB string) instead of `assets/calendar.json`,
-  so widgets and tests can convert dates without a `Context`. `filesDir/calendar.json` from Sync still
-  overrides it. Regenerate with `python3 scripts/gen_bsdata.py` after editing `data/calendar.json`.
-- **Data lives in `data/` of this repo** rather than a separate `patro-data` repo. Sync reads
-  `patro.dataUrl` from `gradle.properties`, which points at `…/Nepali-Calendar/HEAD/data/` — `HEAD`
-  being the repo's default branch. `raw.githubusercontent.com` only serves **public** repos, so Sync
-  returns "not found" while the repo is private.
+- **Calendar table is compiled in** (`BsData.kt`), so widgets and tests can convert dates without reading
+  files. A `calendar.json` from Sync still overrides it. Regenerate with `python3 scripts/gen_data.py`
+  after editing anything in `data/`.
+- **Data lives in `data/` of this repo** rather than a separate one. `raw.githubusercontent.com` only
+  serves **public** repos, so Sync fails while the repo is private.
 - **"Today" follows the phone's time zone**, not a hard-coded Asia/Kathmandu, so the date stays right
   when travelling. On a phone set to Nepal time they're identical. The widget rolls over at local midnight.
 - **AD-first month view** shows Gregorian months (big AD digit, small BS digit in the corner) rather
   than BS months with swapped digits.
 - **Second-library cross-check** uses 60 fixtures generated once from
-  `io.github.shivathapaa:nepali-date-picker-core-jvm:3.3.0` (`app/src/test/resources/crosscheck.txt`)
+  `io.github.shivathapaa:nepali-date-picker-core-jvm:3.3.0` (`shared/src/androidUnitTest/resources/crosscheck.txt`)
   instead of a test dependency (that library pulls in Compose Desktop and a newer Kotlin).
 
 ## Open items
@@ -123,14 +124,14 @@ via CI but can't run Android.
 - [ ] Projected years differ between datasets: 4 of 60 cross-check dates (all BS 2088–2090) disagree by
   a day, so the cross-check only covers BS ≤ 2087.
 - [ ] Widgets use plain system text (the dot-matrix attempt wasn't readable on the phone). Sizes may
-  need tuning: 22sp / 19sp for the two date lines, 15sp for the rest (`res/layout/widget_text.xml`).
+  need tuning: 22sp / 19sp for the two date lines, 15sp for the rest (`androidApp/src/androidMain/res/layout/widget_text.xml`).
 - [ ] Confirm the `major: true` festival list.
 - [ ] Install on the CMF Phone 2 Pro, then check: widget rollover after midnight, calendar sync to
   calendar.google.com, scrolling smoothness.
-- Stretch, not started: Quick Settings tile, lock-screen widget.
+- Stretch, not started: Quick Settings tile.
 
 ## Licences
 
 BS month data: [sonill/nepali-dates](https://github.com/sonill/nepali-dates), MIT — full text ships in
-the app (`assets/licences.txt`, Settings → About → Licences). Dot-matrix glyphs are drawn for this app;
+the app (`data/licences.txt`, Settings → About → Licences). Dot-matrix glyphs are drawn for this app;
 Nothing's Ndot/NType fonts are not used.

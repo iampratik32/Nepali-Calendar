@@ -1,0 +1,13 @@
+-- Data files downloaded by Sync, kept as the original JSON and validated again on every load.
+-- name is the path under data/: "calendar.json" or "holidays/2083.json".
+CREATE TABLE IF NOT EXISTS SyncedFile (
+    name TEXT NOT NULL PRIMARY KEY,
+    body TEXT NOT NULL
+);
+
+selectAllFiles:
+SELECT * FROM SyncedFile;
+
+insertOrReplaceFile:
+INSERT OR REPLACE INTO SyncedFile (name, body)
+VALUES (?, ?);

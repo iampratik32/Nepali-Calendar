@@ -1,8 +1,8 @@
 # Patro data
 
-Files the app's **Settings → Sync** downloads. The app reads them from the URL in
-`gradle.properties` → `patro.dataUrl` (default: this folder on the `main` branch via
-`raw.githubusercontent.com`, which only works if the repo is public).
+Files the app's **Settings → Sync** downloads, on Android and iOS. The address is `BASE_URL` in
+`shared/src/commonMain/kotlin/app/patro/data/remote/ApiService.kt`: this folder on the repo's default
+branch, via `raw.githubusercontent.com`, which only works while the repo is public.
 
 | File | What |
 |---|---|
@@ -14,12 +14,12 @@ Files the app's **Settings → Sync** downloads. The app reads them from the URL
 
 1. Edit or add `holidays/<year>.json` from the MoHA notice in the Nepal Gazette.
 2. Bump `"version"` in the file **and** the matching number in `index.json`.
-3. Run the unit tests (`./gradlew testDebugUnitTest`) — `DataFilesTest` checks every file here
+3. Run the unit tests (`./gradlew :shared:testDebugUnitTest`) — `DataFilesTest` checks every file here
    with the same validation the app runs (each `bs` date must convert to the given `ad` date).
 4. Commit to `main`, then tap **Sync** on the phone.
 
-If you also want the new data to ship in the APK (works offline on a fresh install), copy the file
-to `app/src/main/assets/holidays/`.
+To also build the new data into the apps (so it works offline on a fresh install), run
+`python3 scripts/gen_data.py`.
 
 ## Holiday entry
 
@@ -37,4 +37,4 @@ The app shows entries where `scope == "national"` or `major == true`.
 ## Calendar data
 
 If `calendar.json` changes, bump `calendar.version` in `index.json` and regenerate the copy built
-into the app with `python3 scripts/gen_bsdata.py`.
+into the app with `python3 scripts/gen_data.py`.
